@@ -1,0 +1,1470 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+
+	<title>Superellipse SVG generator</title>
+
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<meta name="theme-color" content="#f5f5f3" media="(prefers-color-scheme: light)">
+	<meta name="theme-color" content="#191b1e" media="(prefers-color-scheme: dark)">
+
+	<meta name="description" content="Create custom superellipses and smooth-corner rectangles. Adjust dimensions, curvature, radius and corner smoothing, and export as SVG or CSS.">
+	<meta name="author" content="Arno Richter, ChatGPT (6.2)">
+
+	<meta property="og:type" content="website">
+	<meta property="og:site_name" content="Superellipse">
+	<meta property="og:title" content="Superellipse - SVG Shape Generator">
+	<meta property="og:description" content="A free, browser-based generator for superellipses, squircles and smooth-corner rectangles.">
+	<meta property="og:url" content="https://ellipse.arnorichter.de/">
+	<meta property="og:image" content="https://ellipse.arnorichter.de/preview.jpg">
+	<meta property="og:image:width" content="1200">
+	<meta property="og:image:height" content="630">
+	<meta property="og:image:alt" content="A collection of superellipses and smooth-corner shapes on a blueprint grid.">
+	<meta property="og:locale" content="en_US">
+
+	<meta name="twitter:card" content="summary_large_image">
+
+	<link rel="canonical" href="https://ellipse.arnorichter.de/">
+	<link rel="apple-touch-icon" href="https://ellipse.arnorichter.de/apple-touch-icon.png">
+
+	<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='-4%20-4%2064%2064'%3E%3Cpath%20fill='white'%20d='M28%200C41.2%200%2047.8%200%2051.9%204.1C56%208.2%2056%2014.8%2056%2028C56%2041.2%2056%2047.8%2051.9%2051.9C47.8%2056%2041.2%2056%2028%2056C14.8%2056%208.2%2056%204.1%2051.9C0%2047.8%200%2041.2%200%2028C0%2014.8%200%208.2%204.1%204.1C8.2%200%2014.8%200%2028%200Z'/%3E%3C/svg%3E">
+	
+	<style>
+		:root {
+			color-scheme: light dark;
+			--page: #f5f5f3;
+			--surface: #fff;
+			--ink: #20211f;
+			--muted: #656962;
+			--line: #dcded8;
+			--accent: #007aff;
+			--accent-text: #005fc7;
+			--grid: #b8bdc6;
+			--stage: #d5d8de;
+			--shape: #fff;
+			accent-color: var(--accent);
+			font: 15px/1.5 system-ui, sans-serif;
+		}
+
+		@media (prefers-color-scheme: dark) {
+			:root {
+				--page: #191b1e;
+				--surface: #22252a;
+				--ink: #eee;
+				--muted: #a9afb9;
+				--line: #3b4149;
+				--grid: #454a52;
+				--stage: #30343b;
+				--accent-text: #66adff;
+			}
+		}
+
+		* {
+			box-sizing: border-box;
+		}
+
+		body {
+			margin: 0;
+			background: var(--page);
+			color: var(--ink);
+		}
+
+		main {
+			max-width: 1120px;
+			margin: auto;
+			padding: 48px 24px;
+		}
+
+		header {
+			display: flex;
+			justify-content: space-between;
+			align-items: end;
+			gap: 20px;
+			margin-bottom: 28px;
+		}
+
+		h1 {
+			font-size: clamp(32px, 5vw, 48px);
+			line-height: 1.05;
+			margin: 0 0 9px;
+			font-weight: 400;
+		}
+
+		p {
+			margin: 0;
+			color: var(--muted);
+		}
+
+		button,
+		input,
+		select {
+			font: inherit;
+			color: inherit;
+		}
+
+		button {
+			cursor: pointer;
+			border: 1px solid var(--line);
+			background: var(--surface);
+			padding: 9px 13px;
+			border-radius: 6px;
+		}
+
+		button:hover {
+			background-color: var(--line);
+		}
+
+		button:focus-visible,
+		input:focus-visible,
+		a:focus-visible,
+		textarea:focus-visible,
+		summary:focus-visible {
+			outline: 2px solid var(--accent);
+			outline-offset: 3px;
+		}
+
+		.workspace {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) 310px;
+			gap: 16px;
+		}
+
+		.panel {
+			background: var(--surface);
+			border-radius: 12px;
+			corner-shape: squircle;
+			min-width: 0;
+		}
+
+		.preview {
+			padding: 16px;
+		}
+
+		.stage {
+			display: grid;
+			grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+			place-items: center;
+			height: clamp(260px, 48vw, 500px);
+			padding: 30px;
+			border: 1px solid var(--line);
+			border-radius: 6px;
+			overflow: hidden;
+			background-color: var(--stage);
+			background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+			background-size: 24px 24px;
+			background-position: center;
+		}
+
+		#preview {
+			display: block;
+			width: 100%;
+			height: 100%;
+			min-width: 0;
+			min-height: 0;
+			overflow: hidden;
+		}
+
+		#shape {
+			fill: var(--shape);
+		}
+
+		#bounds {
+			fill: none;
+			stroke: var(--muted);
+			stroke-opacity: 0; /* .55 */
+			stroke-dasharray: 4 4;
+			vector-effect: non-scaling-stroke;
+		}
+
+		.preview-caption {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: space-between;
+			gap: 12px;
+			padding: 12px 2px 0;
+			font-size: 12px;
+			color: var(--muted);
+			font-variant-numeric: tabular-nums;
+		}
+
+		.controls {
+			padding: 24px;
+		}
+
+		.mode-tabs {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			margin-bottom: 20px;
+		}
+
+		.mode-tabs details {
+			grid-area: 1 / 1 / 2 / -1;
+			align-self: start;
+			min-width: 0;
+			pointer-events: none;
+		}
+
+		.mode-tabs summary {
+			width: 50%;
+			min-height: 42px;
+			display: grid;
+			place-items: center;
+			list-style: none;
+			text-align: center;
+			font-size: 13px;
+			line-height: 1.25;
+			padding: 8px 4px;
+			border-bottom: 2px solid var(--line);
+			color: var(--muted);
+			cursor: pointer;
+			pointer-events: auto;
+		}
+
+		.mode-tabs summary::-webkit-details-marker {
+			display: none;
+		}
+
+		.mode-tabs details + details summary {
+			margin-left: 50%;
+		}
+
+		.mode-tabs summary:hover {
+			background: var(--page);
+		}
+
+		.mode-tabs details[open] summary {
+			color: var(--accent-text);
+			border-color: var(--accent);
+			font-weight: 600;
+		}
+
+		.mode-settings {
+			padding-top: 20px;
+			pointer-events: auto;
+		}
+
+		.mode-settings .field:last-child {
+			margin-bottom: 0;
+		}
+
+		#smoothing-note {
+			font-size: 12px;
+			margin-top: 6px;
+		}
+
+		.formula[hidden] {
+			display: none;
+		}
+
+		h2 {
+			font-size: 18px;
+			letter-spacing: -0.025em;
+			margin: 0 0 20px;
+		}
+
+		.field {
+			margin-bottom: 21px;
+		}
+
+		.field label {
+			font-weight: 600;
+		}
+
+		.field-head {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 12px;
+			margin-bottom: 10px;
+		}
+
+		input[type="number"] {
+			width: 100%;
+			min-width: 0;
+			padding: 8px 10px;
+			border: 1px solid var(--line);
+			background: var(--page);
+			border-radius: 6px;
+			font-variant-numeric: tabular-nums;
+		}
+
+		select {
+			width: 100%;
+			min-width: 0;
+			padding: 8px 10px;
+			border: 1px solid var(--line);
+			background: var(--page);
+			border-radius: 6px;
+		}
+
+		.field-head input[type="number"] {
+			width: 90px;
+		}
+
+		input[type="range"] {
+			width: 100%;
+			margin: 6px 0;
+		}
+
+		.range-labels {
+			display: flex;
+			justify-content: space-between;
+			font-size: 11px;
+			color: var(--muted);
+		}
+
+		.presets {
+			display: grid;
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: 5px;
+			margin-top: 15px;
+		}
+
+		.presets button {
+			font-size: 11px;
+			padding: 6px 2px;
+			display: grid;
+			place-items: center;
+			gap: 4px;
+		}
+
+		.presets svg {
+			width: 24px;
+			height: 24px;
+			fill: currentColor;
+		}
+
+		.presets [aria-pressed="true"] {
+			border-color: var(--accent);
+			color: var(--accent-text);
+		}
+
+		.dimensions {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 12px;
+		}
+
+		.dimensions label {
+			display: block;
+			margin-bottom: 8px;
+		}
+
+		.check {
+			display: flex;
+			align-items: center;
+			gap: 7px;
+			color: var(--muted);
+			font-size: 13px;
+			margin: -7px 0 22px;
+		}
+
+		.formula {
+			border-top: 1px solid var(--line);
+			padding-top: 20px;
+			color: var(--muted);
+			font-size: 13px;
+		}
+
+		.formula code {
+			display: block;
+			color: var(--ink);
+			margin-bottom: 8px;
+			font-size: 13px;
+		}
+
+		.exports {
+			margin-top: 32px;
+		}
+
+		.exports h2 {
+			margin-bottom: 12px;
+		}
+
+		.export-grid {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 16px;
+		}
+
+		.export {
+			padding: 18px;
+		}
+
+		.export h3 {
+			font-size: 14px;
+			font-weight: 600;
+			overflow-wrap: anywhere;
+			margin: 0 0 4px;
+		}
+
+		.export p {
+			font-size: 13px;
+		}
+
+		.export textarea {
+			font: 11px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+			width: 100%;
+			height: 116px;
+			resize: vertical;
+			margin: 10px 0 0;
+			border: 1px solid var(--line);
+			background: var(--page);
+			color: var(--ink);
+			border-radius: 5px;
+			padding: 10px;
+			display: block;
+		}
+
+		.actions {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 8px;
+			margin-top: 16px;
+		}
+
+		.export details {
+			margin-top: 14px;
+		}
+
+		.export summary {
+			cursor: pointer;
+			color: var(--muted);
+			font-size: 13px;
+			width: fit-content;
+		}
+
+		.export details label {
+			display: block;
+			margin-top: 12px;
+			font-size: 12px;
+			color: var(--muted);
+		}
+
+		.actions button {
+			font-size: 13px;
+		}
+
+		.primary {
+			background: var(--accent);
+			color: #000;
+			border-color: var(--accent);
+			font-weight: 600;
+		}
+
+		.primary:hover {
+			background: var(--accent);
+			filter: brightness(1.3);
+		}
+
+		.css-export {
+			grid-column: 1 / -1;
+		}
+
+		.css-export textarea {
+			height: 85px;
+		}
+
+		footer {
+			margin-top: 22px;
+			color: var(--muted);
+			font-size: 12px;
+		}
+
+		#status {
+			min-height: 1.5em;
+			margin-top: 12px;
+			font-size: 13px;
+			color: var(--accent-text);
+		}
+
+		@media (max-width: 740px) {
+			main {
+				padding: 26px 14px;
+			}
+
+			.workspace,
+			.export-grid {
+				grid-template-columns: minmax(0, 1fr);
+			}
+
+			.controls {
+				padding: 20px;
+			}
+
+			.stage {
+				padding: 22px;
+			}
+
+			header {
+				align-items: start;
+				flex-wrap: wrap;
+			}
+		}
+
+		@media (max-width: 320px) {
+			.presets {
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+			}
+		}
+	</style>
+</head>
+<body>
+	<main>
+		<header>
+			<div>
+				<h1>Superellipse</h1>
+				<p>A parametric shape generator for SVG and CSS.</p>
+			</div>
+			<button id="reset" type="button">Reset</button>
+		</header>
+		<section class="workspace" aria-label="Shape editor">
+			<div class="panel preview">
+				<div class="stage">
+					<svg id="preview" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Superellipse preview">
+						<path id="shape"/>
+						<rect id="bounds" x="0" y="0"/>
+					</svg>
+				</div>
+				<div class="preview-caption">
+					<span id="shape-description"></span>
+					<span id="grid-description"></span>
+					<span id="size-description"></span>
+				</div>
+			</div>
+			<div class="panel controls">
+				<h2>Parameters</h2>
+				<div class="mode-tabs" role="group" aria-label="Shape model">
+					<details name="shape-mode" data-mode="superellipse" open>
+						<summary>Superellipse</summary>
+						<div class="mode-settings">
+							<div class="field">
+								<div class="field-head">
+									<label for="power">Power (n)</label>
+									<input id="power" type="number" min="0.2" max="100" step="any" value="5">
+								</div>
+								<input id="power-range" type="range" min="0" max="1000" step="1" aria-label="Power, logarithmic scale">
+								<div class="range-labels">
+									<span>0.2 · Star</span>
+									<span>100 · Rectangle</span>
+								</div>
+								<div class="presets" role="group" aria-label="Shape presets">
+									<button type="button" data-power="0.5">
+										<svg viewBox="0 0 100 100" aria-hidden="true">
+											<path/>
+										</svg>
+										Star
+									</button>
+									<button type="button" data-power="1">
+										<svg viewBox="0 0 100 100" aria-hidden="true">
+											<path/>
+										</svg>
+										Diamond
+									</button>
+									<button type="button" data-power="2">
+										<svg viewBox="0 0 100 100" aria-hidden="true">
+											<path/>
+										</svg>
+										Ellipse
+									</button>
+									<button type="button" data-power="5">
+										<svg viewBox="0 0 100 100" aria-hidden="true">
+											<path/>
+										</svg>
+										Squircle
+									</button>
+								</div>
+							</div>
+						</div>
+					</details>
+					<details name="shape-mode" data-mode="smooth">
+						<summary>Smooth corners</summary>
+						<div class="mode-settings">
+							<div class="field">
+								<label for="smooth-preset">Preset</label>
+								<select id="smooth-preset">
+									<option value="">Custom</option>
+									<optgroup label="Platform icons">
+										<option value="apple-app-1024">Apple App Icon · 1024 px</option>
+										<option value="ios-app-512">iOS App Icon · 512 px</option>
+										<option value="apple-touch-180">Apple Touch Icon · 180 px</option>
+										<option value="iphone-home-192">iPhone Home Screen · 192 px</option>
+										<option value="google-play-512">Google Play · 512 px</option>
+									</optgroup>
+									<optgroup label="Generic shapes">
+										<option value="smooth-rounded-square">Smooth Rounded Square</option>
+										<option value="maximum-squircle">Maximum Squircle</option>
+										<option value="pill">Pill</option>
+										<option value="circle">Circle</option>
+									</optgroup>
+								</select>
+							</div>
+							<div class="field">
+								<div class="field-head">
+									<label for="radius">Radius (px)</label>
+									<input id="radius" type="number" min="0" max="256" step="any" value="90">
+								</div>
+								<input id="radius-range" type="range" min="0" max="256" step="any" aria-label="Corner radius in pixels">
+							</div>
+							<div class="field">
+								<div class="field-head">
+									<label for="smoothing">Smoothing (%)</label>
+									<input id="smoothing" type="number" min="0" max="100" step="any" value="60">
+								</div>
+								<input id="smoothing-range" type="range" min="0" max="100" step="1" aria-label="Corner smoothing percentage">
+								<div class="range-labels">
+									<span>Rounded</span>
+									<span>Continuous</span>
+								</div>
+								<p id="smoothing-note" hidden></p>
+							</div>
+						</div>
+					</details>
+				</div>
+				<div class="dimensions">
+					<div class="field">
+						<label for="width">Width (px)</label>
+						<input id="width" type="number" min="1" max="16384" step="1" value="512">
+					</div>
+					<div class="field">
+						<label for="height">Height (px)</label>
+						<input id="height" type="number" min="1" max="16384" step="1" value="512">
+					</div>
+				</div>
+				<label class="check"><input type="checkbox" id="lock"> Lock aspect ratio</label>
+				<div class="formula" id="superellipse-formula">
+					<code>|x/a|<sup>n</sup> + |y/b|<sup>n</sup> = 1</code>
+					The exponent controls the curvature. At 2, the shape is an ellipse; higher values approach a rectangle.
+				</div>
+				<div class="formula" id="smooth-formula" hidden>
+					<code>p = r(1 + s)</code>
+					The radius defines the circular arc. Smoothing blends the corner into straight edges; 60% matches the Sketch-style reference when space permits.
+				</div>
+			</div>
+		</section>
+		<section class="exports" aria-labelledby="export-heading">
+			<h2 id="export-heading">Export</h2>
+			<div class="export-grid">
+				<article class="panel export">
+					<h3 id="svg-name"></h3>
+					<p>Standalone SVG with a transparent background.</p>
+					<div class="actions">
+						<button class="primary" data-download="svg" type="button">Download SVG</button>
+						<button data-copy="svg" type="button">Copy SVG</button>
+					</div>
+					<details>
+						<summary>View SVG source</summary>
+						<textarea id="svg-code" readonly spellcheck="false" aria-label="Standalone SVG source"></textarea>
+					</details>
+				</article>
+				<article class="panel export">
+					<h3 id="clip-name"></h3>
+					<p>SVG clip path, normalized to the element's bounding box.</p>
+					<div class="actions">
+						<button class="primary" data-download="clip" type="button">Download SVG</button>
+						<button data-copy="clip" type="button">Copy SVG</button>
+					</div>
+					<details>
+						<summary>View clip path source</summary>
+						<textarea id="clip-code" readonly spellcheck="false" aria-label="SVG clip path source"></textarea>
+					</details>
+				</article>
+				<article class="panel export css-export">
+					<h3>CSS clip-path</h3>
+					<p>Paste this declaration directly into a CSS rule. Percentages scale with the element.</p>
+					<div class="actions">
+						<button data-copy="css" type="button">Copy CSS</button>
+						<button data-copy="inline" type="button">Copy inline SVG + CSS example</button>
+					</div>
+					<details>
+						<summary>View CSS and inline SVG source</summary>
+						<label for="css-code">CSS polygon (straight segments)</label>
+						<textarea id="css-code" readonly spellcheck="false"></textarea>
+						<label for="inline-code">Inline SVG clip path (Bézier curves)</label>
+						<textarea id="inline-code" readonly spellcheck="false"></textarea>
+					</details>
+				</article>
+			</div>
+			<p id="status" role="status"></p>
+		</section>
+		<footer>All calculations run locally in your browser. SVG exports use cubic Bézier curves and straight segments. Superellipses approximate the mathematical equation; smooth corners use a direct radius-and-smoothing construction. CSS polygons use sampled straight segments for browser compatibility.</footer>
+	</main>
+	<script>
+		'use strict';
+
+		// Configuration and application state
+		const DEFAULTS = { mode: 'superellipse', n: 5, radius: 90, smoothing: 60, width: 512, height: 512 };
+		const MIN_N = 0.2;
+		const MAX_N = 100;
+		const MAX_DIMENSION = 16384;
+		const RANGE_STEPS = 1000;
+		const FIT_TOLERANCE = 0.001; // 0.05% of the full shape dimensions
+		const FIT_SAMPLES = 40;
+		const VALIDATION_SAMPLES = 256;
+		const MAX_FIT_DEPTH = 8;
+		const HANDLE_GRID_STEPS = 5;
+		const MIN_HANDLE_FRACTION = 0.00001;
+		const INITIAL_SEARCH_STEP = 0.125;
+		const MIN_SEARCH_STEP = 0.00005;
+		const SEARCH_ROUNDS = 4;
+		const POLYGON_TOLERANCE = 0.06; // pixels at the sampling dimensions
+		const MAX_POLYGON_DEPTH = 36;
+		const POLYGON_INTERVALS = 8;
+		const MIN_SAMPLING_DIMENSION = 512;
+
+		const SMOOTH_PRESETS = [
+			{ id: 'apple-app-1024', label: 'Apple App Icon · 1024 px', width: 1024, height: 1024, radius: 229, smoothing: 60 },
+			{ id: 'google-play-512', label: 'Google Play · 512 px', width: 512, height: 512, radius: 153.6, smoothing: 0 },
+			{ id: 'apple-touch-180', label: 'Apple Touch Icon · 180 px', width: 180, height: 180, radius: 40.3, smoothing: 60 },
+			{ id: 'smooth-rounded-square', label: 'Smooth Rounded Square', width: 256, height: 256, radius: 64, smoothing: 60 },
+			{ id: 'maximum-squircle', label: 'Maximum Squircle', width: 256, height: 256, radius: 64, smoothing: 100 },
+			{ id: 'pill', label: 'Pill', width: 256, height: 64, radius: 32, smoothing: 0 },
+			{ id: 'circle', label: 'Circle', width: 256, height: 256, radius: 128, smoothing: 0 },
+			{ id: 'ios-app-512', label: 'iOS App Icon · 512 px', width: 512, height: 512, radius: 114.5, smoothing: 60 },
+			{ id: 'iphone-home-192', label: 'iPhone Home Screen · 192 px', width: 192, height: 192, radius: 43, smoothing: 60 }
+		];
+
+		const SMOOTH_PRESET_MAP = new Map(SMOOTH_PRESETS.map(preset => [preset.id, preset]));
+
+		const state = { ...DEFAULTS, lockedRatio: null };
+		const $ = id => document.getElementById(id);
+		const presets = document.querySelectorAll('[data-power]');
+		const modePanels = document.querySelectorAll('[data-mode]');
+		const smoothPresetSelect = $('smooth-preset');
+		let exportFiles = {};
+		let cachedExponent;
+		let cachedGeometry;
+		let revision = 0;
+
+		// Mathematical utilities
+		function clamp(value, min, max) {
+			return Math.min(max, Math.max(min, value));
+		}
+
+		function formatNumber(value, digits = 5) {
+			return String(Number(value.toFixed(digits)));
+		}
+
+		function normalizePoint([x, y]) {
+			return [(x + 1) / 2, (y + 1) / 2];
+		}
+
+		// Intersect a ray with |x|^n + |y|^n = 1 in the first quadrant.
+		// Scale by the largest component first to avoid numerical underflow.
+		function quadrantPoint(t, n) {
+			if (t === 0) return [1, 0];
+			if (t === Math.PI / 2) return [0, 1];
+
+			const c = Math.cos(t);
+			const s = Math.sin(t);
+			const m = Math.max(c, s);
+			const r = Math.pow(Math.pow(c / m, n) + Math.pow(s / m, n), -1 / n);
+			return [c / m * r, s / m * r];
+		}
+
+		// Distance from a point to a chord, measured after scaling to pixels.
+		function distanceToSegment(point, start, end, width, height) {
+			const vx = (end[0] - start[0]) * width / 2;
+			const vy = (end[1] - start[1]) * height / 2;
+			const px = (point[0] - start[0]) * width / 2;
+			const py = (point[1] - start[1]) * height / 2;
+			const lengthSquared = vx * vx + vy * vy;
+			const t = lengthSquared ? clamp((px * vx + py * vy) / lengthSquared, 0, 1) : 0;
+			return Math.hypot(px - t * vx, py - t * vy);
+		}
+
+		// CSS polygon geometry: adaptively sample one quadrant, then reflect it.
+		function sampleSuperellipse(n, width, height) {
+			const quadrant = [[1, 0]];
+
+			function refine(t0, p0, t1, p1, depth) {
+				const tm = (t0 + t1) / 2;
+				const pm = quadrantPoint(tm, n);
+				const p25 = quadrantPoint((t0 + tm) / 2, n);
+				const p75 = quadrantPoint((tm + t1) / 2, n);
+				const error = Math.max(...[p25, pm, p75].map(point => distanceToSegment(point, p0, p1, width, height)));
+
+				if (error > POLYGON_TOLERANCE && depth < MAX_POLYGON_DEPTH) {
+					refine(t0, p0, tm, pm, depth + 1);
+					refine(tm, pm, t1, p1, depth + 1);
+				} else {
+					quadrant.push(p1);
+				}
+			}
+
+			if (n === 1) {
+				quadrant.push([0, 1]);
+			} else {
+				for (let i = 0; i < POLYGON_INTERVALS; i++) {
+					const a = Math.PI / 2 * i / POLYGON_INTERVALS;
+					const b = Math.PI / 2 * (i + 1) / POLYGON_INTERVALS;
+					refine(a, quadrantPoint(a, n), b, quadrantPoint(b, n), 0);
+				}
+			}
+
+			const reversedQuadrant = [...quadrant].reverse();
+			const points = [
+				...quadrant,
+				...reversedQuadrant.slice(1).map(([x, y]) => [-x, y]),
+				...quadrant.slice(1).map(([x, y]) => [-x, -y]),
+				...reversedQuadrant.slice(1, -1).map(([x, y]) => [x, -y])
+			];
+			return points.map(normalizePoint);
+		}
+
+		// Bézier geometry
+		function solveSuperellipseCoordinate(u, n) {
+			if (u <= 0) return 1;
+			if (u >= 1) return 0;
+			// Stable evaluation of (1 - u^n)^(1/n) near u = 1.
+			return Math.pow(-Math.expm1(n * Math.log(u)), 1 / n);
+		}
+
+		function tangentSlope(u, v, n) {
+			// In the chosen orientation the axis endpoint has zero slope.
+			return u === 0 || v === 0 ? 0 : -Math.pow(u / v, n - 1);
+		}
+
+		/**
+		 * Fit one eighth of the superellipse, using endpoint tangents to fix
+		 * the directions of the cubic Bézier control handles. Search for handle
+		 * lengths that minimize the sampled coordinate error, then subdivide
+		 * if the error exceeds the tolerance. Reflect across the diagonal and
+		 * rotate the resulting quadrant to construct the full normalized path.
+		 * The sampled tolerance is a target, not a proven continuous error bound.
+		 */
+		function fitSuperellipse(n) {
+			const right = [1, 0];
+			const bottom = [0, 1];
+
+			if (n === 1) {
+				return rotateQuadrant(right, [{ end: bottom }]);
+			}
+			if (n === 2) {
+				const k = 4 * (Math.sqrt(2) - 1) / 3;
+				return rotateQuadrant(right, [{ c1: [1, k], c2: [k, 1], end: bottom }]);
+			}
+
+			// Orient the octant so v is a well-behaved function of u.
+			const convex = n > 1;
+			const diagonal = Math.pow(0.5, 1 / n);
+			const orientPoint = (u, v) => convex ? [v, u] : [u, v];
+			const octant = [];
+
+			function fitSegment(u0, u1, depth) {
+				const v0 = solveSuperellipseCoordinate(u0, n);
+				const v1 = solveSuperellipseCoordinate(u1, n);
+				const du = u1 - u0;
+				const dv = v1 - v0;
+				const m0 = tangentSlope(u0, v0, n);
+				const m1 = tangentSlope(u1, v1, n);
+				// Limit handle lengths to keep the curve within the segment's bounds.
+				const maxA = m0 ? Math.min(1, Math.abs(dv / (du * m0))) : 1;
+				const maxB = m1 ? Math.min(1, Math.abs(dv / (du * m1))) : 1;
+
+				function controlPoints(a, b) {
+					return [u0 + a * du, v0 + a * du * m0, u1 - b * du, v1 - b * du * m1];
+				}
+
+				function fitError(a, b, steps) {
+					const [ua, va, ub, vb] = controlPoints(a, b);
+					let maxError = 0;
+					for (let i = 1; i < steps; i++) {
+						const t = i / steps;
+						const s = 1 - t;
+						const b0 = s * s * s;
+						const b1 = 3 * s * s * t;
+						const b2 = 3 * s * t * t;
+						const b3 = t * t * t;
+						const u = b0 * u0 + b1 * ua + b2 * ub + b3 * u1;
+						const v = b0 * v0 + b1 * va + b2 * vb + b3 * v1;
+						maxError = Math.max(maxError, Math.abs(v - solveSuperellipseCoordinate(u, n)));
+					}
+					return maxError;
+				}
+
+				let a = maxA / 3;
+				let b = maxB / 3;
+				let bestError = fitError(a, b, FIT_SAMPLES);
+
+				function testControlHandles(candidateA, candidateB) {
+					candidateA = clamp(candidateA, maxA * MIN_HANDLE_FRACTION, maxA);
+					candidateB = clamp(candidateB, maxB * MIN_HANDLE_FRACTION, maxB);
+					if (candidateA + candidateB > 1) return;
+
+					const error = fitError(candidateA, candidateB, FIT_SAMPLES);
+					if (error < bestError) {
+						a = candidateA;
+						b = candidateB;
+						bestError = error;
+					}
+				}
+
+				// Coarse grid search, followed by progressively finer local searches.
+				for (let i = 0; i <= HANDLE_GRID_STEPS; i++) {
+					for (let j = 0; j <= HANDLE_GRID_STEPS; j++) {
+						testControlHandles(maxA * i / HANDLE_GRID_STEPS, maxB * j / HANDLE_GRID_STEPS);
+					}
+				}
+				for (let step = INITIAL_SEARCH_STEP; step > MIN_SEARCH_STEP; step /= 2) {
+					for (let round = 0; round < SEARCH_ROUNDS; round++) {
+						const previousA = a;
+						const previousB = b;
+						for (let i = -1; i <= 1; i++) {
+							for (let j = -1; j <= 1; j++) {
+								if (i || j) {
+									testControlHandles(previousA + i * step * maxA, previousB + j * step * maxB);
+								}
+							}
+						}
+						if (previousA === a && previousB === b) break;
+					}
+				}
+
+				// Validate more densely. At the depth limit, retain the best fit.
+				if (fitError(a, b, VALIDATION_SAMPLES) > FIT_TOLERANCE && depth < MAX_FIT_DEPTH) {
+					const mid = (u0 + u1) / 2;
+					fitSegment(u0, mid, depth + 1);
+					fitSegment(mid, u1, depth + 1);
+					return;
+				}
+
+				const [ua, va, ub, vb] = controlPoints(a, b);
+				octant.push({
+					start: orientPoint(u0, v0),
+					c1: orientPoint(ua, va),
+					c2: orientPoint(ub, vb),
+					end: orientPoint(u1, v1)
+				});
+			}
+
+			fitSegment(convex ? 0 : 1, diagonal, 0);
+			const swap = ([x, y]) => [y, x];
+			const reflected = [...octant].reverse().map(segment => ({
+				c1: swap(segment.c2),
+				c2: swap(segment.c1),
+				end: swap(segment.start)
+			}));
+			return rotateQuadrant(right, [...octant, ...reflected]);
+		}
+
+		function rotateQuadrant(start, quadrant) {
+			const rotations = [
+				([x, y]) => [x, y],
+				([x, y]) => [-y, x],
+				([x, y]) => [-x, -y],
+				([x, y]) => [y, -x]
+			];
+			const segments = [];
+			for (const rotate of rotations) {
+				const transform = point => normalizePoint(rotate(point));
+				for (const segment of quadrant) {
+					const end = transform(segment.end);
+					if (segment.c1) {
+						segments.push({ c1: transform(segment.c1), c2: transform(segment.c2), end });
+					} else {
+						segments.push({ end });
+					}
+				}
+			}
+			return { start: normalizePoint(start), segments };
+		}
+
+		function getBezierGeometry(n) {
+			// Normalized curves depend only on the exponent, not the dimensions.
+			if (n !== cachedExponent) {
+				cachedGeometry = fitSuperellipse(n);
+				cachedExponent = n;
+			}
+			return cachedGeometry;
+		}
+
+		// Smooth-corner geometry
+		function getSmoothParameters({ width, height, radius, smoothing }) {
+			const limit = Math.min(width, height) / 2;
+			const r = clamp(radius, 0, limit);
+			const s = r === 0 ? 0 : Math.min(smoothing / 100, Math.max(0, limit / r - 1));
+			return { radius: r, smoothing: s, extent: Math.min(limit, r * (1 + s)) };
+		}
+
+		/**
+		 * Construct a smooth rectangle from a single corner in pixel coordinates.
+		 * Two tangent transition cubics enclose a circular arc approximated by
+		 * a cubic. Their lengths are solved directly, without iterative fitting.
+		 * Reduce smoothing when the corner extent would exceed half the short side.
+		 */
+		function createSmoothRectangle(width, height, { radius: r, smoothing: s, extent: p }) {
+			const corner = [];
+			if (r > 0) {
+				const theta = Math.PI * s / 4;
+				const alpha = Math.PI / 2 - 2 * theta;
+				const d = 2 * r * Math.pow(Math.sin(theta / 2), 2);
+				const x = p - r + r * Math.sin(theta);
+				const c = r * Math.cos(theta) * Math.tan(theta / 2);
+				const b = (x - c) / 3;
+				const a = 2 * b;
+				const k = 4 * r / 3 * Math.tan(alpha / 4);
+
+				if (s > 0) {
+					corner.push({ c1: [a, 0], c2: [a + b, 0], end: [x, d] });
+				}
+				if (s < 1) {
+					corner.push({
+						c1: [x + k * Math.cos(theta), d + k * Math.sin(theta)],
+						c2: [p - d - k * Math.sin(theta), p - x - k * Math.cos(theta)],
+						end: [p - d, p - x]
+					});
+				}
+				if (s > 0) {
+					corner.push({ c1: [p, p - a - b], c2: [p, p - a], end: [p, p] });
+				}
+			}
+
+			// Rotate in pixel space, then normalize; rectangular shapes retain
+			// circular corners rather than stretching them with the aspect ratio.
+			const transforms = [
+				([x, y]) => [width - p + x, y],
+				([x, y]) => [width - y, height - p + x],
+				([x, y]) => [p - x, height - y],
+				([x, y]) => [y, p - x]
+			];
+			const normalize = ([x, y]) => [clamp(x / width, 0, 1), clamp(y / height, 0, 1)];
+			const start = normalize(transforms[0]([0, 0]));
+			const segments = [];
+			let current = start;
+
+			function addLine(end) {
+				if (Math.abs(current[0] - end[0]) > 1e-12 || Math.abs(current[1] - end[1]) > 1e-12) {
+					segments.push({ end });
+					current = end;
+				}
+			}
+
+			for (const transform of transforms) {
+				const point = value => normalize(transform(value));
+				addLine(point([0, 0]));
+				for (const segment of corner) {
+					const end = point(segment.end);
+					segments.push({ c1: point(segment.c1), c2: point(segment.c2), end });
+					current = end;
+				}
+			}
+			addLine(start);
+			return { start, segments };
+		}
+
+		// Flatten cubic segments with de Casteljau subdivision for CSS polygons.
+		function sampleBezierPath(geometry, width, height) {
+			const points = [geometry.start];
+			const midpoint = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+
+			function refine(start, c1, c2, end, depth) {
+				const error = Math.max(
+					distanceToSegment(c1, start, end, width * 2, height * 2),
+					distanceToSegment(c2, start, end, width * 2, height * 2)
+				);
+				if (error <= POLYGON_TOLERANCE || depth >= MAX_POLYGON_DEPTH) {
+					points.push(end);
+					return;
+				}
+				const a = midpoint(start, c1);
+				const b = midpoint(c1, c2);
+				const c = midpoint(c2, end);
+				const d = midpoint(a, b);
+				const e = midpoint(b, c);
+				const mid = midpoint(d, e);
+				refine(start, a, d, mid, depth + 1);
+				refine(mid, e, c, end, depth + 1);
+			}
+
+			let current = geometry.start;
+			for (const segment of geometry.segments) {
+				if (segment.c1) {
+					refine(current, segment.c1, segment.c2, segment.end, 0);
+				} else {
+					points.push(segment.end);
+				}
+				current = segment.end;
+			}
+			points.pop(); // The closed path already ends at its starting point.
+			return points;
+		}
+
+		// SVG and CSS serialization
+		function serializeSvgPath(shape, width = 1, height = 1, digits = 8) {
+			const coordinates = ([x, y]) => [formatNumber(x * width, digits), formatNumber(y * height, digits)];
+			const point = value => coordinates(value).join(' ');
+			let current = coordinates(shape.start);
+			const commands = [`M${current.join(' ')}`];
+			for (const [index, segment] of shape.segments.entries()) {
+				const end = coordinates(segment.end);
+				if (segment.c1) {
+					commands.push(`C${point(segment.c1)} ${point(segment.c2)} ${end.join(' ')}`);
+				} else if (index !== shape.segments.length - 1 || end.join(' ') !== point(shape.start)) {
+					if (end[1] === current[1]) commands.push(`H${end[0]}`);
+					else if (end[0] === current[0]) commands.push(`V${end[1]}`);
+					else commands.push(`L${end.join(' ')}`);
+				}
+				current = end;
+			}
+			commands.push('Z');
+			return commands.join('');
+		}
+
+		function serializeSvg(path, width, height) {
+			return [
+				`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
+				`\t<path fill="black" d="${path}"/>`,
+				'</svg>',
+				''
+			].join('\n');
+		}
+
+		function serializeClipSvg(path, id, inline = false) {
+			const attributes = inline ? ' width="0" height="0" style="position:absolute" aria-hidden="true"' : '';
+			return [
+				`<svg xmlns="http://www.w3.org/2000/svg"${attributes}>`,
+				'\t<defs>',
+				`\t\t<clipPath id="${id}" clipPathUnits="objectBoundingBox">`,
+				`\t\t\t<path d="${path}"/>`,
+				'\t\t</clipPath>',
+				'\t</defs>',
+				'</svg>',
+				''
+			].join('\n');
+		}
+
+		function serializeCssPolygon(points) {
+			const coordinates = points.map(([x, y]) => `${formatNumber(x * 100, 6)}% ${formatNumber(y * 100, 6)}%`);
+			return `clip-path: polygon(${coordinates.join(', ')});`;
+		}
+
+		function serializeInlineExample(path, id) {
+			// Match the class to the clip path so different exponents can coexist.
+			const className = `${id}-clipped`;
+			return serializeClipSvg(path, id, true) + [
+				'<style>',
+				`\t.${className} { clip-path: url(#${id}); }`,
+				'</style>',
+				`<div class="${className}">Your content</div>`
+			].join('\n');
+		}
+
+		function createExports(geometry, path, { mode, n, width, height, radius, smoothing }) {
+			const normalizedPath = serializeSvgPath(geometry);
+			const smooth = mode === 'smooth';
+			const name = smooth ? 'smooth-rectangle' : 'superellipse';
+			const parameters = smooth ? `${width}x${height}-r${radius}-s${smoothing}` : String(n);
+			const id = `${name}-${parameters.replaceAll('.', '-')}`;
+			const suffix = smooth ? parameters : `${width}x${height}-${n}`;
+			const sampleWidth = Math.max(width, MIN_SAMPLING_DIMENSION);
+			const sampleHeight = Math.max(height, MIN_SAMPLING_DIMENSION);
+			const points = smooth
+				? sampleBezierPath(geometry, sampleWidth, sampleHeight)
+				: sampleSuperellipse(n, sampleWidth, sampleHeight);
+			return {
+				svg: { text: serializeSvg(path, width, height), name: `${name}-${suffix}.svg` },
+				clip: { text: serializeClipSvg(normalizedPath, id), name: `${name}-clip-path-${suffix}.svg` },
+				css: { text: serializeCssPolygon(points) },
+				inline: { text: serializeInlineExample(normalizedPath, id) }
+			};
+		}
+
+		// Interface rendering
+		function updateGrid() {
+			const preview = $('preview');
+			const stage = preview.parentElement;
+			const { width, height } = state;
+			const viewport = preview.getBoundingClientRect();
+			const container = stage.getBoundingClientRect();
+			const scale = Math.min(viewport.width / width, viewport.height / height);
+			if (scale <= 0) return;
+
+			// Use power-of-two artwork intervals to keep the grid readable at any zoom.
+			let interval = 32;
+			while (interval * scale < 12) interval *= 2;
+			while (interval * scale > 64 && interval > 1) interval /= 2;
+			const spacing = interval * scale;
+
+			// Account for xMidYMid meet and the background's padding-box origin.
+			const x = viewport.left - container.left - stage.clientLeft + (viewport.width - width * scale) / 2;
+			const y = viewport.top - container.top - stage.clientTop + (viewport.height - height * scale) / 2;
+			stage.style.backgroundSize = `${spacing}px ${spacing}px`;
+			stage.style.backgroundPosition = `${x}px ${y}px`;
+			$('grid-description').textContent = `Grid: ${interval} px · ${formatNumber(scale * 100, 1)}%`;
+		}
+
+		function updatePreview(geometry, path, { mode, n, width, height }) {
+			$('preview').setAttribute('viewBox', `0 0 ${width} ${height}`);
+			$('shape').setAttribute('d', path);
+			$('bounds').setAttribute('width', width);
+			$('bounds').setAttribute('height', height);
+			const description = mode === 'smooth' ? 'Smooth corners' : `n = ${formatNumber(n, 6)}`;
+			$('shape-description').textContent = `${description} · ${geometry.segments.length} anchors`;
+			$('preview').setAttribute('aria-label', mode === 'smooth' ? 'Smooth rectangle preview' : 'Superellipse preview');
+			$('size-description').textContent = `${width} × ${height} px`;
+			updateGrid();
+		}
+
+		function updateExports(files) {
+			for (const [key, file] of Object.entries(files)) {
+				$(`${key}-code`).value = file.text;
+				if (file.name) $(`${key}-name`).textContent = file.name;
+			}
+		}
+
+		function exponentToSlider(n) {
+			return RANGE_STEPS * Math.log(n / MIN_N) / Math.log(MAX_N / MIN_N);
+		}
+
+		function sliderToExponent(value) {
+			return Number((MIN_N * Math.pow(MAX_N / MIN_N, value / RANGE_STEPS)).toFixed(3));
+		}
+
+		function sameNumber(a, b) {
+			return Math.abs(a - b) < 1e-6;
+		}
+
+		function getMatchingSmoothPreset() {
+			for (const preset of SMOOTH_PRESETS) {
+				if (
+					state.width === preset.width &&
+					state.height === preset.height &&
+					sameNumber(state.radius, preset.radius) &&
+					sameNumber(state.smoothing, preset.smoothing)
+				) {
+					return preset.id;
+				}
+			}
+			return '';
+		}
+
+		function updateControls(editing = null) {
+			const limit = Math.min(state.width, state.height) / 2;
+			const effective = getSmoothParameters(state);
+			$('radius').max = limit;
+			$('radius-range').max = limit;
+			for (const [id, value] of [['power', state.n], ['width', state.width], ['height', state.height], ['radius', state.radius], ['smoothing', state.smoothing]]) {
+				const input = $(id);
+				// Preserve the user's spelling while typing unless the value was constrained.
+				if (id !== editing || input.valueAsNumber !== value) input.value = value;
+			}
+			$('power-range').value = exponentToSlider(state.n);
+			$('power-range').setAttribute('aria-valuetext', String(state.n));
+			$('lock').checked = state.lockedRatio !== null;
+			smoothPresetSelect.value = getMatchingSmoothPreset();
+			$('radius-range').value = state.radius;
+			$('radius-range').setAttribute('aria-valuetext', `${state.radius} pixels`);
+			$('smoothing-range').value = state.smoothing;
+			$('smoothing-range').setAttribute('aria-valuetext', `${state.smoothing} percent`);
+			const limited = effective.smoothing * 100 < state.smoothing - 1e-8;
+			$('smoothing-note').hidden = !limited || state.radius === 0;
+			$('smoothing-note').textContent = `Effective smoothing: ${formatNumber(effective.smoothing * 100, 2)}% (limited by available edge length).`;
+			$('superellipse-formula').hidden = state.mode !== 'superellipse';
+			$('smooth-formula').hidden = state.mode !== 'smooth';
+			for (const panel of modePanels) {
+				panel.open = panel.dataset.mode === state.mode;
+			}
+			for (const button of presets) {
+				button.setAttribute('aria-pressed', Number(button.dataset.power) === state.n);
+			}
+		}
+
+		function render(editing = null) {
+			const geometry = state.mode === 'smooth'
+				? createSmoothRectangle(state.width, state.height, getSmoothParameters(state))
+				: getBezierGeometry(state.n);
+			const path = serializeSvgPath(geometry, state.width, state.height, 5);
+			exportFiles = createExports(geometry, path, state);
+			updatePreview(geometry, path, state);
+			updateExports(exportFiles);
+			updateControls(editing);
+			$('status').textContent = '';
+			revision++;
+		}
+
+		// Parameter updates
+		function setPower(value, editing = null) {
+			const n = clamp(value, MIN_N, MAX_N);
+			if (n === state.n) {
+				updateControls(editing);
+				return;
+			}
+			state.n = n;
+			render(editing);
+		}
+
+		function setMode(mode) {
+			if (mode === state.mode) return;
+			state.mode = mode;
+			render();
+		}
+
+		function setSmoothPreset(id) {
+			const preset = SMOOTH_PRESET_MAP.get(id);
+			if (!preset) {
+				updateControls();
+				return;
+			}
+
+			state.width = preset.width;
+			state.height = preset.height;
+			state.radius = preset.radius;
+			state.smoothing = preset.smoothing;
+			if (state.lockedRatio !== null) state.lockedRatio = state.width / state.height;
+			render();
+		}
+
+		function setSmoothParameter(key, value, editing = null) {
+			const max = key === 'radius' ? Math.min(state.width, state.height) / 2 : 100;
+			const parameter = clamp(value, 0, max);
+			if (state[key] === parameter) {
+				updateControls(editing);
+				return;
+			}
+			state[key] = parameter;
+			render(editing);
+		}
+
+		function setDimension(key, value, editing = null) {
+			const other = key === 'width' ? 'height' : 'width';
+			let dimension = clamp(Math.round(value), 1, MAX_DIMENSION);
+			let otherDimension = state[other];
+
+			if (state.lockedRatio !== null) {
+				const factor = key === 'width' ? 1 / state.lockedRatio : state.lockedRatio;
+				const scaled = dimension * factor;
+				otherDimension = clamp(Math.round(scaled), 1, MAX_DIMENSION);
+				if (scaled > MAX_DIMENSION || scaled < 1) {
+					dimension = clamp(Math.round(otherDimension / factor), 1, MAX_DIMENSION);
+				}
+			}
+
+			if (dimension === state[key] && otherDimension === state[other]) {
+				updateControls(editing);
+				return;
+			}
+			state[key] = dimension;
+			state[other] = otherDimension;
+			state.radius = Math.min(state.radius, state.width / 2, state.height / 2);
+			render(editing);
+		}
+
+		// Allow temporary empty or out-of-range values while typing; restore or
+		// clamp them on blur. Valid constrained dimensions synchronize immediately.
+		function bindNumber(id, min, max, update, getValue) {
+			const input = $(id);
+			input.addEventListener('input', () => {
+				const value = input.valueAsNumber;
+				if (Number.isFinite(value) && value >= min && value <= max) {
+					update(value, id);
+				}
+			});
+			function commit() {
+				const value = input.valueAsNumber;
+				if (Number.isFinite(value)) update(clamp(value, min, max));
+				input.value = getValue();
+			}
+			input.addEventListener('change', commit);
+			input.addEventListener('blur', commit);
+		}
+
+		// Clipboard and file downloads
+		function copyWithFallback(text) {
+			const field = document.createElement('textarea');
+			field.value = text;
+			field.style.cssText = 'position:fixed;left:0;top:0;opacity:0;pointer-events:none';
+			const previous = document.activeElement;
+			document.body.append(field);
+			field.select();
+			let copied = false;
+			try {
+				copied = document.execCommand('copy');
+			} catch {
+				// Legacy copying can also be disabled by the browser.
+			} finally {
+				field.remove();
+				previous?.focus();
+			}
+			return copied;
+		}
+
+		async function copyText(key) {
+			const text = exportFiles[key].text;
+			const currentRevision = revision;
+			try {
+				if (!navigator.clipboard) throw new Error('Clipboard unavailable');
+				await navigator.clipboard.writeText(text);
+			} catch {
+				if (currentRevision !== revision) return;
+				if (!copyWithFallback(text)) {
+					const target = $(`${key}-code`);
+					target.closest('details').open = true;
+					target.focus();
+					target.select();
+					$('status').textContent = 'Automatic copying is unavailable. Press Ctrl/Cmd+C to copy the selected source.';
+					return;
+				}
+			}
+			if (currentRevision === revision) $('status').textContent = 'Copied to clipboard.';
+		}
+
+		function downloadFile(key) {
+			const file = exportFiles[key];
+			const url = URL.createObjectURL(new Blob([file.text], { type: 'image/svg+xml;charset=utf-8' }));
+			const link = document.createElement('a');
+			link.href = url;
+			link.download = file.name;
+			document.body.append(link);
+			link.click();
+			link.remove();
+			setTimeout(() => URL.revokeObjectURL(url), 1000);
+			$('status').textContent = `Download requested: ${file.name}.`;
+		}
+
+		// Event listeners and initialization
+		bindNumber('power', MIN_N, MAX_N, setPower, () => state.n);
+		bindNumber('radius', 0, MAX_DIMENSION / 2, (value, editing) => setSmoothParameter('radius', value, editing), () => state.radius);
+		bindNumber('smoothing', 0, 100, (value, editing) => setSmoothParameter('smoothing', value, editing), () => state.smoothing);
+		for (const key of ['radius', 'smoothing']) {
+			$(`${key}-range`).addEventListener('input', event => setSmoothParameter(key, Number(event.target.value)));
+		}
+		for (const panel of modePanels) {
+			panel.querySelector('summary').addEventListener('click', event => {
+				// A tab remains selected when its own summary is activated again.
+				event.preventDefault();
+				setMode(panel.dataset.mode);
+			});
+		}
+		smoothPresetSelect.addEventListener('change', event => setSmoothPreset(event.target.value));
+		for (const key of ['width', 'height']) {
+			bindNumber(key, 1, MAX_DIMENSION, (value, editing) => setDimension(key, value, editing), () => state[key]);
+		}
+		$('power-range').addEventListener('input', event => setPower(sliderToExponent(Number(event.target.value))));
+		$('lock').addEventListener('change', event => {
+			state.lockedRatio = event.target.checked ? state.width / state.height : null;
+			$('status').textContent = '';
+		});
+		for (const button of presets) {
+			const n = Number(button.dataset.power);
+			button.querySelector('path').setAttribute('d', serializeSvgPath(getBezierGeometry(n), 100, 100, 3));
+			button.addEventListener('click', () => setPower(n));
+		}
+		$('reset').addEventListener('click', () => {
+			Object.assign(state, DEFAULTS, { mode: state.mode, lockedRatio: null });
+			render();
+		});
+		for (const button of document.querySelectorAll('[data-copy]')) {
+			button.addEventListener('click', () => copyText(button.dataset.copy));
+		}
+		for (const button of document.querySelectorAll('[data-download]')) {
+			button.addEventListener('click', () => downloadFile(button.dataset.download));
+		}
+
+		render();
+		new ResizeObserver(updateGrid).observe($('preview'));
+	</script>
+</body>
+</html>
